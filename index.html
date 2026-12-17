@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATTEST: Evidence-Grounded Reinforcement Learning for Long-Audio Temporal Understanding</title>
+  <meta name="description" content="ATTEST is a GRPO-based reinforcement learning framework for long-audio temporal grounding, introduced with EgoSCAPE, a manually verified benchmark of 700 real audios up to 5 minutes long. ICLR 2027.">
+  <meta name="keywords" content="ATTEST, EgoSCAPE, audio LLM, temporal grounding, dense audio captioning, reinforcement learning, GRPO, ICLR 2027">
+  <meta property="og:title" content="ATTEST: Evidence-Grounded Reinforcement Learning for Long-Audio Temporal Understanding">
+  <meta property="og:description" content="A reinforcement learning framework and a manually verified benchmark for temporally grounded understanding of long audio. ICLR 2027.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://attest-egoscape.github.io/">
+  <meta property="og:image" content="https://attest-egoscape.github.io/static/images/fig1_overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="static/images/attest_logo.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script>document.documentElement.classList.add('js');try{var t=(location.search.match(/theme=(light|dark)/)||[])[1]||localStorage.getItem('attest-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+
+<!-- Scroll-synced time ruler: the page is read as a five-minute clip -->
+<aside class="rail" id="rail" aria-hidden="true">
+  <div class="rail-track">
+    <span class="rail-t" style="top:0">0:00</span>
+    <span class="rail-t" style="top:20%">1:00</span>
+    <span class="rail-t" style="top:40%">2:00</span>
+    <span class="rail-t" style="top:60%">3:00</span>
+    <span class="rail-t" style="top:80%">4:00</span>
+    <span class="rail-t" style="top:100%">5:00</span>
+    <div class="rail-marks" id="railMarks"></div>
+    <div class="rail-head" id="railHead"><b id="railTime">0:00</b></div>
+  </div>
+</aside>
+
+<header class="bar">
+  <a class="bar-brand" href="#top">ATTEST <span>/ EgoSCAPE</span></a>
+  <span class="bar-time" aria-hidden="true"><i></i><b id="barTime">0:00</b> / 5:00</span>
+  <nav class="bar-links" aria-label="Sections">
+    <a href="#abstract">Abstract</a>
+    <a href="#egoscape">EgoSCAPE</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#cite">Cite</a>
+  </nav>
+  <button class="bar-theme" id="themeBtn" type="button">Theme</button>
+  <div class="bar-prog" id="barProg"></div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-meta">
+      <a href="https://iclr.cc/" target="_blank" rel="noopener">ICLR 2027</a>
+      <span>arXiv:2610.17149</span>
+    </div>
+
+    <h1>
+      <span class="h1-big" aria-hidden="true"><i>A</i><i>T</i><i>T</i><i>E</i><i>S</i><i>T</i></span>
+      <span class="sr">ATTEST: </span>
+      <span class="h1-sub">Evidence-Grounded Reinforcement Learning for <em>Long-Audio</em> Temporal Understanding</span>
+    </h1>
+
+    <div class="hero-cols">
+      <div>
+        <p class="authors">
+          <a href="https://ashutoshchaubey.in/" target="_blank" rel="noopener">Ashutosh Chaubey</a><sup>1,2,*</sup>,
+          Jinxi Guo<sup>1</sup>, Minh Tran<sup>1</sup>, Michael Andersland<sup>1</sup>, Ozlem Kalinli<sup>1</sup>
+        </p>
+        <div class="affils">
+          <span><sup>1</sup>Meta Superintelligence Labs</span>
+          <span><sup>2</sup>University of Southern California</span>
+        </div>
+        <p class="affil-note"><sup>*</sup>Work done during an internship at Meta Superintelligence Labs.</p>
+      </div>
+      <ul class="links">
+        <li><a href="https://arxiv.org/abs/2610.17149" target="_blank" rel="noopener"><span>01</span>Paper<b>&#8599;</b></a></li>
+        <li><a href="https://arxiv.org/pdf/2610.17149" target="_blank" rel="noopener"><span>02</span>PDF<b>&#8595;</b></a></li>
+        <li><a href="https://openreview.net/forum?id=do6Wfg04EK" target="_blank" rel="noopener"><span>03</span>OpenReview<b>&#8599;</b></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Playable example clip -->
+  <section class="tape" id="tape" aria-label="Example EgoSCAPE clip with its annotations">
+    <div class="tape-top">
+      <button class="tape-play" id="tapePlay" type="button" aria-label="Pause">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path id="tapeIcon" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" fill="currentColor"/></svg>
+      </button>
+      <span class="tape-clock"><b id="tapeClock">0.0s</b> / 104.5s</span>
+      <span class="tape-scene" id="tapeScene"></span>
+      <span class="tape-note">Adapted from the paper's Fig. 1 &middot; only for illustration purposes</span>
+    </div>
+
+    <div class="tape-body" id="tapeBody">
+      <div class="trow trow-wave"><span class="tlab">Audio</span><div class="ttrack"><canvas id="tapeWave"></canvas></div></div>
+      <div class="trow trow-tl"><span class="tlab">Timeline</span><div class="ttrack" data-lane="tl"></div></div>
+      <div class="trow"><span class="tlab"><i class="dot src-bg"></i>Background</span><div class="ttrack" data-lane="bg"></div></div>
+      <div class="trow"><span class="tlab"><i class="dot src-in"></i>Interaction</span><div class="ttrack" data-lane="in"></div></div>
+      <div class="trow"><span class="tlab"><i class="dot src-self"></i>Self</span><div class="ttrack" data-lane="self"></div></div>
+      <div class="trow"><span class="tlab"><i class="dot src-media"></i>Elec. media</span><div class="ttrack" data-lane="media"></div></div>
+      <div class="trow trow-axis"><span class="tlab"></span><div class="ttrack" id="tapeAxis"></div></div>
+      <div class="tape-over" id="tapeOver">
+        <div class="tape-spans" id="tapeSpans"></div>
+        <div class="tape-head" id="tapeHead"></div>
+      </div>
+    </div>
+
+    <div class="tape-foot">
+      <div class="tape-log">
+        <p class="kicker">Dense audio captions, as the model writes them</p>
+        <pre id="tapeLog" aria-live="off"></pre>
+      </div>
+      <div class="tape-q">
+        <p class="kicker">Temporal audio grounding &mdash; ask the clip</p>
+        <button type="button" class="q" data-q="0">When did the following event happen in the audio? &mdash; &ldquo;someone watching a television&rdquo;</button>
+        <button type="button" class="q" data-q="1">Which parts of the audio can you hear the &ldquo;sound of chewing&rdquo;?</button>
+        <p class="q-ans" id="tapeAns">&nbsp;</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Numbers -->
+  <section class="nums" aria-label="EgoSCAPE at a glance">
+    <div><b data-count="700">700</b><span>real audio clips,<br>up to 5 minutes each</span></div>
+    <div><b data-count="13.15" data-dec="2" data-suf=" h">13.15 h</b><span>of manually<br>verified audio</span></div>
+    <div><b data-count="37.8" data-dec="1" data-suf="k">37.8k</b><span>dense caption<br>segments</span></div>
+    <div><b data-count="4200" data-sep="1">4,200</b><span>samples across<br>four task sets</span></div>
+  </section>
+
+  <!-- Abstract -->
+  <section class="sec" id="abstract" data-title="Abstract">
+    <header class="sec-h"><span class="ts"></span><h2>Abstract</h2></header>
+    <div class="sec-b prose">
+      <p class="pull rv">
+        Audio LLMs lose track of <em>when</em> things happen as audio gets longer, and start describing sounds that are not there.
+      </p>
+      <p class="rv">
+        Temporal grounding is fundamental to audio understanding, yet large audio language models (LALMs) remain weak at it on long audio,
+        where hallucinations compound and annotated data is scarce. Existing benchmarks cover only short clips or offer coarse, synthetic annotations.
+        We introduce <mark>EgoSCAPE</mark>, a manually verified benchmark created from Ego4D with 700 real audios of durations up to 5 minutes,
+        annotated with dense captions, sound sources, audio timelines, and temporal grounding queries.
+      </p>
+      <p class="rv">
+        We further propose <mark>ATTEST</mark>, a GRPO-based reinforcement learning framework that improves temporal grounding without changing
+        the base model's architecture or token vocabulary. ATTEST combines (i) a counterfactual grounding reward penalizing predictions that survive
+        removal of their acoustic evidence, (ii) an attention-density reward encouraging generation to attend to its own claimed time spans, and
+        (iii) token-wise advantages giving segment-level credit for long dense captions. ATTEST outperforms prior temporal grounding methods on
+        existing dense captioning and grounding benchmarks, with fewer hallucinations. Together, EgoSCAPE and ATTEST establish a rigorous
+        evaluation&ndash;training recipe that brings temporally grounded audio understanding closer to practical, long-form deployment.
+      </p>
+    </div>
+  </section>
+
+  <!-- EgoSCAPE -->
+  <section class="sec" id="egoscape" data-title="EgoSCAPE">
+    <header class="sec-h"><span class="ts"></span><h2>EgoSCAPE</h2><p>Egocentric Sound CAPtion of Events</p></header>
+    <div class="sec-b">
+      <p class="lead rv">
+        A long-audio benchmark built on Ego4D. Every clip carries three layers of annotation, each one checked and corrected by three human annotators.
+      </p>
+
+      <dl class="tasks rv">
+        <div><dt>Audio timeline</dt><dd>Coarse, scene-level segments describing what the wearer is doing across the whole clip.</dd><dd class="n">700 clips &middot; 4.6k segments</dd></div>
+        <div><dt>Dense audio captioning</dt><dd>Every sound event with its onset, offset and caption, tagged with one of six sound sources.</dd><dd class="n">700 clips &middot; 37.8k segments</dd></div>
+        <div><dt>Temporal audio grounding</dt><dd>Natural-language queries answered with time spans: fine-grained atomic events and coarse acoustic scenes.</dd><dd class="n">2,800 queries &middot; 10.1k spans</dd></div>
+      </dl>
+
+      <figure class="fig rv">
+        <img src="static/images/fig1_overview.png" alt="EgoSCAPE overview: an example clip with its audio timeline, dense audio captions tagged by sound source, and temporal grounding questions, alongside sample counts per task and the sound-source distribution." loading="lazy">
+        <figcaption><b>Fig. 1</b> Left: the three benchmark tasks on one clip. Right: samples per task and the sound-source distribution over dense caption segments.</figcaption>
+      </figure>
+
+      <h3 class="rv">How it was built</h3>
+      <ol class="steps rv">
+        <li><b>Chunk and detect</b>Ego4D videos are split into 30-second chunks; a BEATs-based sound event detector proposes events with tight boundaries.</li>
+        <li><b>Refine with an omni-LLM</b>It sees audio, video and narrations, rewrites fixed-label proposals into open-ended captions, and drops chunks where over 30% of events are wrong.</li>
+        <li><b>Tag sources, build timelines</b>A second pass assigns sound sources and writes the coarse timeline, using Whisper transcripts for speech.</li>
+        <li><b>Merge and query</b>An LLM joins events across chunk boundaries and writes fine and coarse grounding queries.</li>
+        <li><b>Verify by hand</b>Three annotators check every annotation and correct anything flagged.</li>
+      </ol>
+
+      <figure class="fig rv">
+        <img src="static/images/fig2_pipeline.png" alt="EgoSCAPE creation pipeline: chunk-based processing with a sound event detector, omni-LLM refinement and filtering, chunk merging, grounding question generation, and manual verification." loading="lazy">
+        <figcaption><b>Fig. 2</b> Benchmark creation pipeline. Automatic annotation is supervised by the video and narrations available in Ego4D, then manually verified.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section class="sec" id="method" data-title="Method">
+    <header class="sec-h"><span class="ts"></span><h2>ATTEST</h2><p>ATTention and Evidence-grounded Segment Training</p></header>
+    <div class="sec-b">
+      <p class="lead rv">
+        Two grounding rewards and finer credit assignment on top of GRPO. No new tokens, no architecture changes.
+      </p>
+
+      <div class="why rv">
+        <div>
+          <h3>Why long audio is hard</h3>
+          <p>Hallucination rises with clip length: past two minutes, fine-tuned models reach 50&ndash;56%, leaning on priors instead of the audio.</p>
+        </div>
+        <div class="chart" role="img" aria-label="Hallucination rate by clip duration. Qwen3 Omni after supervised fine-tuning: 42.3% on clips up to 30 seconds, 47.6% on 30 to 120 seconds, 56.0% above 120 seconds. Qwen2.5 Omni after supervised fine-tuning: 46.1%, 46.6%, 50.1%.">
+          <p class="kicker">Hallucination rate by clip duration &middot; SFT models &middot; lower is better</p>
+          <div class="cols" id="halChart"></div>
+          <p class="legend"><span><i class="sw a"></i>Qwen3 Omni (SFT)</span><span><i class="sw b"></i>Qwen2.5 Omni (SFT)</span></p>
+        </div>
+      </div>
+
+      <article class="exhibit rv">
+        <div class="ex-text">
+          <span class="ex-n">Reward 01 &middot; R<sub>CAG</sub></span>
+          <h3>Counterfactual audio grounding</h3>
+          <p>Silence random windows and decode again. Predictions that <em>survive</em> the removal of their evidence are penalized.</p>
+        </div>
+        <div class="demo" id="cagDemo">
+          <p class="kicker">Try it &middot; illustrative example, not model output</p>
+          <div class="cag-wave"><canvas id="cagWave"></canvas><div class="cag-win" id="cagWin"><span>window <i>w</i></span></div></div>
+          <div class="cag-rows" id="cagRows"></div>
+          <div class="demo-ctl">
+            <button type="button" class="btn" id="cagBtn">Silence the window</button>
+            <span class="demo-hint" id="cagHint">Two rollouts on the original audio describe the same 30-second clip. Which one actually listened?</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="exhibit rv">
+        <div class="ex-text">
+          <span class="ex-n">Reward 02 &middot; R<sub>AD</sub></span>
+          <h3>Attention density grounding</h3>
+          <p>Reward attention that lands inside the time span a segment claims, relative to the span's length.</p>
+        </div>
+        <div class="demo" id="adDemo">
+          <p class="kicker">Try it &middot; illustrative attention over 48 audio tokens</p>
+          <div class="ad-cells" id="adCells"></div>
+          <div class="ad-span" id="adSpan"><span>claimed span [s, e]</span></div>
+          <div class="demo-ctl">
+            <div class="seg-ctl" role="tablist" aria-label="Attention pattern">
+              <button type="button" role="tab" aria-selected="true" data-ad="diffuse">Diffuse</button>
+              <button type="button" role="tab" aria-selected="false" data-ad="focused">Focused</button>
+            </div>
+            <span class="demo-hint mono" id="adRead"></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="exhibit rv">
+        <div class="ex-text">
+          <span class="ex-n">Credit 03 &middot; &Acirc;<sub>t</sub></span>
+          <h3>Token-wise fine-grained advantage</h3>
+          <p>Rewards are normalized per segment, and each token inherits the advantage of the segment it spells out.</p>
+        </div>
+        <div class="demo" id="taDemo">
+          <p class="kicker">Try it &middot; illustrative advantages on one rollout</p>
+          <div class="ta-out" id="taOut"></div>
+          <div class="demo-ctl">
+            <div class="seg-ctl" role="tablist" aria-label="Advantage type">
+              <button type="button" role="tab" aria-selected="true" data-ta="seq">Sequence-level</button>
+              <button type="button" role="tab" aria-selected="false" data-ta="tok">Token-wise</button>
+            </div>
+            <span class="demo-hint" id="taHint"></span>
+          </div>
+        </div>
+      </article>
+
+      <p class="aside rv">
+        A correctness reward R<sub>DAC</sub> and a format reward complete the objective. RL runs only on dense captioning and timeline generation; the gains transfer to grounding.
+      </p>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section class="sec" id="results" data-title="Results">
+    <header class="sec-h"><span class="ts"></span><h2>Results</h2><p>Better grounding, fewer hallucinations</p></header>
+    <div class="sec-b">
+
+      <div class="res-h rv">
+        <div>
+          <h3>Dense audio captioning</h3>
+          <p>FENSE at three IoU thresholds, event and segment F1, and hallucination rate. ATTEST is the strongest on both datasets for both base models.</p>
+        </div>
+        <div class="seg-ctl" role="tablist" aria-label="Dataset">
+          <button type="button" role="tab" aria-selected="true" data-dac="ego">EgoSCAPE</button>
+          <button type="button" role="tab" aria-selected="false" data-dac="as">AudioSet-SL</button>
+        </div>
+      </div>
+      <div class="tw rv"><table id="dacTable"></table></div>
+      <p class="foot">* sliding-window evaluation, for models that cannot take 5-minute audio. Hal% is lower-is-better; all other columns are higher-is-better.</p>
+
+      <div class="res-h rv">
+        <div>
+          <h3>Zero-shot temporal audio grounding</h3>
+          <p>ATTEST never sees these benchmarks' training sets, yet matches or surpasses dedicated grounding models fine-tuned on them.</p>
+        </div>
+      </div>
+      <div class="tw rv"><table id="tagTable"></table></div>
+
+      <div class="pair">
+        <div class="rv">
+          <h3>Robust to out-of-context audio</h3>
+          <p>
+            Segments of EgoSCAPE audio are replaced with unrelated AudioSet-SL clips and FENSE@0.5 is measured on the replaced parts.
+            Models trained only with SFT lose far more than ATTEST-trained ones.
+          </p>
+          <div class="chart" role="img" aria-label="Drop in FENSE at 0.5 on intervened clips. Qwen2.5 Omni: 0.067 with SFT only, 0.032 after ATTEST. Qwen3 Omni: 0.130 and 0.031. AudioFlamingo 3: 0.109 and 0.036.">
+            <p class="kicker">FENSE@0.5 drop on intervened segments &middot; lower is better</p>
+            <div class="hbars" id="robChart"></div>
+            <p class="legend"><span><i class="sw a"></i>SFT only</span><span><i class="sw b"></i>After ATTEST</span></p>
+          </div>
+        </div>
+        <div class="rv">
+          <h3>General audio understanding is preserved</h3>
+          <p>On MMAR and LongAudioBench, ATTEST improves the base model, most on temporal questions. Adding time markers degrades it.</p>
+          <div class="tw"><table id="genTable"></table></div>
+        </div>
+      </div>
+
+      <div class="res-h rv">
+        <div>
+          <h3>Ablation</h3>
+          <p>Each component matters, with the grounding rewards doing most of the work on hallucination. Base model: Qwen2.5 Omni.</p>
+        </div>
+      </div>
+      <div class="tw rv"><table id="ablTable"></table></div>
+    </div>
+  </section>
+
+  <!-- Cite -->
+  <section class="sec" id="cite" data-title="Cite">
+    <header class="sec-h"><span class="ts"></span><h2>Cite</h2></header>
+    <div class="sec-b">
+      <div class="bib rv">
+        <button class="btn" id="copyBtn" type="button">Copy BibTeX</button>
+<pre id="bibText">@inproceedings{
+chaubey2027attest,
+title={{ATTEST}: Evidence-Grounded Reinforcement Learning for Long-Audio Temporal Understanding},
+author={Ashutosh Chaubey and Jinxi Guo and Minh Tran and Michael Andersland and Ozlem Kalinli},
+booktitle={The Fifteenth International Conference on Learning Representations},
+year={2027},
+url={https://openreview.net/forum?id=do6Wfg04EK}
+}</pre>
+      </div>
+      <p class="aside">Questions? Reach <a href="mailto:achaubey@usc.edu">Ashutosh Chaubey</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="end">
+  <span>5:00 &mdash; end of clip</span>
+  <span>EgoSCAPE is built on <a href="https://ego4d-data.org/" target="_blank" rel="noopener">Ego4D</a> and releases annotations with clip identifiers only.</span>
+  <span>&copy; 2026 The ATTEST authors</span>
+  <p class="disclaimer"><b>Disclaimer</b>
+    This website was created and is maintained solely by Ashutosh Chaubey in a personal capacity. It is not an official website of Meta Platforms, Inc.
+    Meta Platforms, Inc. and its affiliates (&ldquo;Meta&rdquo;) had no involvement in the creation, operation or maintenance of this website, do not sponsor or endorse it, and bear no responsibility for its content.
+    Any views expressed here are those of the authors alone and do not necessarily reflect the views of Meta.
+    Names of third parties appear solely to identify author affiliations and remain the property of their respective owners.
+  </p>
+</footer>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
